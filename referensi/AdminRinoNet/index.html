@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RinoNet Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: { 50: '#eff6ff', 100: '#dbeafe', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f8fafc; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .transition-all-300 { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .glass-card {
+            background: white; border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1); border-radius: 1rem;
+        }
+        .modal-backdrop {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 1000; opacity: 0; transition: opacity 0.2s ease-out; pointer-events: none;
+        }
+        #modal-container .modal-backdrop { z-index: 1050; }
+        #add-task-modal.modal-backdrop { z-index: 1060; } 
+        .modal-backdrop.show { opacity: 1; pointer-events: auto; }
+        .modal-backdrop.locked { pointer-events: auto; } /* For locked modals */
+        .modal-content {
+            background-color: #ffffff; padding: 0; border-radius: 1rem;
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+            width: 90%; max-width: 600px;
+            transform: scale(0.95) translateY(10px); transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            max-height: 85vh; overflow-y: auto; display: flex; flex-direction: column;
+        }
+        .modal-content.wide-modal { max-width: 900px; }
+        .modal-backdrop.show .modal-content { transform: scale(1) translateY(0); }
+        .input-modern {
+            width: 100%; padding: 0.6rem 0.8rem; background-color: #f8fafc; border: 1px solid #e2e8f0;
+            border-radius: 0.5rem; font-size: 0.875rem; transition: all 0.2s;
+        }
+        .input-modern:focus { outline: none; border-color: #3b82f6; background-color: #fff; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+        .badge { display: inline-flex; align-items: center; padding: 0.125rem 0.625rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+        .badge-blue { background-color: #eff6ff; color: #1e40af; }
+        .badge-green { background-color: #f0fdf4; color: #166534; }
+        .badge-orange { background-color: #fff7ed; color: #9a3412; }
+        .badge-purple { background-color: #f5f3ff; color: #5b21b6; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        body.technician-view .technician-hidden { display: none; }
+        
+        /* Broadcast Colors */
+        .broadcast-theme-blue { background-color: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+        .broadcast-theme-red { background-color: #fef2f2; border-color: #fecaca; color: #991b1b; }
+        .broadcast-theme-green { background-color: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+        .broadcast-theme-yellow { background-color: #fefce8; border-color: #fef08a; color: #854d0e; }
+
+        /* Formatted Text Styles (from RoutinApp) */
+        .formatted-text strong { font-weight: 700; color: #1e293b; }
+        .formatted-text em { font-style: italic; color: #475569; }
+        .formatted-text ul { list-style-type: disc; padding-left: 1.25rem; margin-top: 0.5rem; margin-bottom: 0.5rem; }
+        .formatted-text ol { list-style-type: decimal; padding-left: 1.25rem; margin-top: 0.5rem; margin-bottom: 0.5rem; }
+        .formatted-text li { margin-bottom: 0.25rem; }
+        .formatted-text p { margin-bottom: 0.5rem; }
+        .formatted-text a { color: #2563eb; text-decoration: underline; }
+    </style>
+</head>
+<body class="text-slate-600 antialiased selection:bg-brand-100 selection:text-brand-700">
+    
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="container mx-auto max-w-7xl px-4 md:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="bg-brand-600 text-white p-1.5 rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" /></svg>
+                </div>
+                <div><h1 class="text-lg font-bold text-slate-800 leading-tight tracking-tight">RinoNet <span class="text-slate-400 font-medium text-xs">Logbook</span></h1><p class="text-[10px] text-slate-500 font-medium uppercase tracking-wider" id="app-version">v5.9.0 (Fix Config)</p></div>
+            </div>
+            <div class="flex items-center gap-3">
+                <span id="user-info" class="text-xs font-medium text-slate-500 hidden md:inline-block"></span>
+                <!-- Tombol Papan Pesan -->
+                <button id="btn-message-board" class="flex items-center gap-2 bg-amber-50 hover:bg-amber-100 text-amber-700 px-3 py-2 rounded-lg text-xs font-semibold transition-colors border border-amber-200" title="Papan Pesan & Arahan">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" /></svg>
+                    <span class="hidden md:inline">Pesan</span>
+                </button>
+                
+                <button id="tv-customers-btn" class="hidden md:flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-semibold transition-colors">Data TV</button>
+                <button id="tv-customers-btn-mobile" class="md:hidden flex bg-slate-100 hover:bg-slate-200 p-2 rounded-lg text-slate-700 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg></button>
+                
+                <div id="auth-buttons"><button id="login-btn-header" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-lg text-xs font-semibold transition-colors">Login</button></div>
+                <div id="manage-buttons" class="hidden flex gap-2">
+                    <button id="manage-data-btn" class="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 p-2 rounded-lg transition-colors" title="Kelola Data & Pengaturan"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg></button>
+                    <button id="backup-btn" class="bg-white border border-slate-200 hover:bg-slate-50 text-green-600 p-2 rounded-lg transition-colors" title="Backup"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg></button>
+                    <button id="restore-btn" class="bg-white border border-slate-200 hover:bg-slate-50 text-orange-500 p-2 rounded-lg transition-colors" title="Restore"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m-4-4v12" /></svg></button>
+                    <input type="file" id="restore-input" class="hidden" accept=".json">
+                    <button id="logout-btn" class="bg-slate-100 hover:bg-red-50 hover:text-red-600 text-slate-600 p-2 rounded-lg transition-colors" title="Logout"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg></button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div id="main-app" class="container mx-auto max-w-7xl p-4 md:p-6 space-y-6">
+        <div id="add-task-container" class="hidden">
+            <button id="btn-add-task" class="w-full md:w-auto bg-brand-600 text-white font-bold py-3 px-6 rounded-xl hover:bg-brand-700 transition-all shadow-md flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z" clip-rule="evenodd" /></svg>
+                Tambah Pekerjaan Baru
+            </button>
+        </div>
+
+        <div id="view-controls" class="glass-card p-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                <div class="lg:col-span-2 relative">
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Pencarian Cepat</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg></div>
+                        <input type="text" id="search-input" class="input-modern pl-9" placeholder="Cari pelanggan, area, atau teknisi...">
+                    </div>
+                </div>
+                <div id="filter-controls" class="contents"> 
+                    <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Filter Area</label><select id="filter-area" class="input-modern"></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Filter Pekerjaan</label><select id="filter-job-type" class="input-modern"></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Urutkan</label><select id="sort-date-order" class="input-modern"><option value="terbaru">Terbaru</option><option value="terlama">Terlama</option></select></div>
+                    <div class="lg:col-start-4"><button id="reset-view-filters" class="w-full bg-slate-100 text-slate-600 font-semibold px-4 py-2.5 rounded-lg hover:bg-slate-200 transition-colors text-sm">Reset Filter</button></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="technician-view-container" class="space-y-4"></div>
+        <div id="table-view-container" class="hidden">
+            <div class="glass-card overflow-hidden hidden md:block">
+                <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-white"><h3 id="table-view-title" class="font-bold text-slate-800">Riwayat Pekerjaan</h3></div>
+                <div class="overflow-x-auto"><table class="w-full text-sm text-left text-slate-600"><thead class="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-100"><tr><th scope="col" class="px-6 py-3 font-semibold">Tanggal</th><th scope="col" class="px-6 py-3 font-semibold technician-hidden">Sesi</th><th scope="col" class="px-6 py-3 font-semibold">Pelanggan</th><th scope="col" class="px-6 py-3 font-semibold">Pekerjaan</th><th scope="col" class="px-6 py-3 font-semibold">Area</th><th scope="col" class="px-6 py-3 font-semibold technician-hidden">Ket</th><th scope="col" class="px-6 py-3 font-semibold technician-hidden">Teknisi</th><th scope="col" class="px-6 py-3 font-semibold text-right technician-hidden" id="action-header">Aksi</th></tr></thead><tbody id="log-table-body" class="divide-y divide-slate-100"></tbody></table></div>
+                <div id="show-all-container" class="px-6 py-4 text-center border-t border-slate-100 bg-slate-50/50"><button id="show-all-btn" class="text-brand-600 font-semibold text-sm hover:underline">Tampilkan Semua Data</button></div>
+            </div>
+            <div id="admin-card-view" class="md:hidden space-y-4"></div>
+        </div>
+    </div>
+
+    <div id="modal-container"></div>
+
+    <div id="add-task-modal" class="modal-backdrop">
+        <div class="modal-content">
+            <div class="flex justify-between items-center p-5 border-b border-slate-100 bg-slate-50/50">
+                <div class="flex items-center gap-2"><div class="bg-brand-100 text-brand-600 p-1.5 rounded-lg"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg></div><h2 class="text-lg font-bold text-slate-800">Input Pekerjaan Baru</h2></div>
+                <button id="close-add-task-modal" class="text-slate-400 hover:text-slate-600 transition-colors bg-white rounded-full p-1 hover:bg-slate-100"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+            </div>
+            <div class="p-6 overflow-y-auto">
+                <form id="log-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Tanggal</label><input type="date" id="log-date" required class="input-modern"></div>
+                    <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Sesi Kerja</label><select id="log-session" required class="input-modern"><option value="Sesi Pagi">Sesi Pagi</option><option value="Sesi Siang">Sesi Siang</option></select></div>
+                    <div class="md:col-span-2"><label class="block text-xs font-semibold text-slate-500 mb-1.5">Nama Pelanggan / Jaringan</label><input type="text" id="log-customer" required class="input-modern" placeholder="Contoh: Pak Budi"></div>
+                    <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Area</label><select id="log-area" required class="input-modern"></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Jenis Pekerjaan</label><select id="log-job-type" required class="input-modern"></select></div>
+                    <div class="md:col-span-2"><label class="block text-xs font-semibold text-slate-500 mb-1.5">Teknisi</label><select id="log-technician" class="input-modern"></select></div>
+                    <div class="md:col-span-2 hidden" id="new-technician-container"><label class="block text-xs font-semibold text-slate-500 mb-1.5">Nama Teknisi Lainnya</label><input type="text" id="new-technician-input" class="input-modern" placeholder="Ketik nama teknisi..."></div>
+                    <div class="md:col-span-2" id="notes-container-standar"><label class="block text-xs font-semibold text-slate-500 mb-1.5">Keterangan / Kendala</label><input type="text" id="log-notes" class="input-modern" placeholder="Contoh: Kabel putus digigit tikus"></div>
+                    <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 hidden bg-slate-50 p-4 rounded-lg border border-slate-100" id="installation-fields"><div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Link Google Maps</label><input type="url" id="log-gmaps" class="input-modern" placeholder="https://maps.app.goo.gl/xxxx"></div><div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Nomor WhatsApp</label><input type="tel" id="log-whatsapp" class="input-modern" placeholder="Format: 6281234567890"></div></div>
+                    <div class="md:col-span-2 flex justify-end mt-4 pt-4 border-t border-slate-100"><button type="submit" class="w-full md:w-auto bg-brand-600 text-white font-semibold py-2.5 px-6 rounded-lg hover:bg-brand-700 transition-all shadow-sm">Simpan Data</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="login-container" class="fixed inset-0 min-h-screen flex items-center justify-center bg-slate-100/50 backdrop-blur-sm hidden z-[2000]">
+        <div class="bg-white p-8 rounded-2xl shadow-xl max-w-sm w-full border border-slate-100">
+            <div class="text-center mb-8"><div class="bg-brand-600 text-white w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-brand-200"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" /></svg></div><h2 class="text-2xl font-bold text-slate-800">Welcome Back</h2><p class="text-slate-500 text-sm mt-1">Masuk untuk mengelola data RinoNet</p></div>
+            <div id="login-error-message" class="bg-red-50 text-red-600 text-xs px-4 py-3 rounded-lg mb-4 hidden border border-red-100"></div>
+            <form id="email-login-form" class="space-y-4">
+                <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Email</label><input type="email" id="login-email" required class="input-modern"></div>
+                <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Password</label><input type="password" id="login-password" required class="input-modern"></div>
+                <button type="submit" id="signin-btn" class="w-full bg-slate-900 text-white font-bold py-3 rounded-xl hover:bg-slate-800 transition-all shadow-md mt-2">Sign In</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Manage Data Modal + Settings -->
+    <div id="manage-data-modal" class="modal-backdrop">
+        <div class="modal-content">
+            <div class="flex justify-between items-center p-5 border-b border-slate-100 bg-slate-50/50"><h2 class="text-lg font-bold text-slate-800">Kelola Data & Pengaturan</h2><button id="close-manage-modal-btn" class="text-slate-400 hover:text-slate-600 transition-colors bg-white rounded-full p-1 hover:bg-slate-100"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button></div>
+            <div class="border-b border-slate-100 px-5 pt-2">
+                <nav id="manage-data-tabs" class="flex space-x-4 overflow-x-auto no-scrollbar" aria-label="Tabs">
+                    <button data-tab="category" class="tab-btn pb-3 text-sm font-medium text-brand-600 border-b-2 border-brand-600 active-tab">Kategori</button>
+                    <button data-tab="jobType" class="tab-btn pb-3 text-sm font-medium text-slate-500 border-b-2 border-transparent hover:text-slate-700">Pekerjaan</button>
+                    <button data-tab="area" class="tab-btn pb-3 text-sm font-medium text-slate-500 border-b-2 border-transparent hover:text-slate-700">Area</button>
+                    <button data-tab="technician" class="tab-btn pb-3 text-sm font-medium text-slate-500 border-b-2 border-transparent hover:text-slate-700">Teknisi</button>
+                    <button data-tab="tvDeviceType" class="tab-btn pb-3 text-sm font-medium text-slate-500 border-b-2 border-transparent hover:text-slate-700">Alat TV</button>
+                    <button data-tab="report" class="tab-btn pb-3 text-sm font-bold text-purple-600 border-b-2 border-purple-600">Laporan</button>
+                </nav>
+            </div>
+            <div class="p-5 flex-grow overflow-y-auto">
+                <div id="tab-content-category" class="tab-content space-y-4">
+                    <form id="add-category-form" class="flex gap-2"><input type="text" id="new-category-input" placeholder="Nama Kategori (mis: MARKETING)..." class="input-modern flex-grow uppercase"><button type="submit" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-brand-700 transition-colors">Tambah</button></form><div id="category-list" class="max-h-60 overflow-y-auto space-y-1 pr-1"></div>
+                </div>
+                <div id="tab-content-jobType" class="tab-content space-y-4 hidden">
+                    <form id="add-job-type-form" class="flex gap-2 flex-col"><input type="text" id="new-job-type-input" placeholder="Nama Pekerjaan..." class="input-modern"><div class="flex gap-2"><select id="new-job-category-select" class="input-modern bg-slate-50" required><option value="">Pilih Kategori...</option></select><button type="submit" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-brand-700 transition-colors shrink-0">Tambah</button></div></form><div id="job-type-list" class="max-h-60 overflow-y-auto space-y-1 pr-1"></div>
+                </div>
+                <div id="tab-content-area" class="tab-content space-y-4 hidden"><form id="add-area-form" class="flex gap-2"><input type="text" id="new-area-input" placeholder="Tambah area baru..." class="input-modern flex-grow"><button type="submit" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-brand-700 transition-colors">Tambah</button></form><div id="area-list" class="max-h-60 overflow-y-auto space-y-1 pr-1"></div></div>
+                <div id="tab-content-technician" class="tab-content space-y-4 hidden"><form id="add-technician-form" class="flex gap-2"><input type="text" id="new-technician-input-manage" placeholder="Nama teknisi..." class="input-modern flex-grow"><button type="submit" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-brand-700 transition-colors">Tambah</button></form><div id="technician-list" class="max-h-60 overflow-y-auto space-y-1 pr-1"></div></div>
+                <div id="tab-content-tvDeviceType" class="tab-content space-y-4 hidden"><div class="bg-indigo-50 p-3 rounded-lg text-xs text-indigo-700 border border-indigo-100 mb-3">Kelola jenis alat/STB untuk data pelanggan TV.</div><form id="add-tv-device-form" class="flex gap-2"><input type="text" id="new-tv-device-input" placeholder="Contoh: STB V5 Pro..." class="input-modern flex-grow border-indigo-200 focus:border-indigo-500 focus:ring-indigo-100"><button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-indigo-700 transition-colors">Tambah</button></form><div id="tv-device-list" class="max-h-60 overflow-y-auto space-y-1 pr-1"></div></div>
+                
+                <!-- REPORT TAB (Renamed & Refocused) -->
+                <div id="tab-content-report" class="tab-content space-y-6 hidden">
+                    <div class="bg-purple-50 p-4 rounded-xl border border-purple-100">
+                        <h3 class="font-bold text-purple-800 text-sm mb-2 flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg> Laporan Otomatis</h3>
+                        <label class="flex items-center space-x-2 cursor-pointer mb-3">
+                            <input type="checkbox" id="auto-report-check" class="w-5 h-5 text-purple-600 rounded focus:ring-purple-500">
+                            <span class="text-sm font-semibold text-slate-700">Tampilkan Widget Dashboard</span>
+                        </label>
+                        <p class="text-xs text-slate-500 mb-4">Jika aktif, widget statistik pelanggan akan muncul di halaman utama teknisi.</p>
+                        <div class="flex gap-2">
+                            <button id="btn-preview-report" class="text-xs bg-white text-purple-600 border border-purple-200 hover:bg-purple-50 font-bold px-3 py-2 rounded-lg transition-colors flex items-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                                Lihat / Preview Laporan
+                            </button>
+                            <button id="btn-config-report-settings" class="text-xs bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 font-bold px-3 py-2 rounded-lg transition-colors flex items-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                Konfigurasi Isi Laporan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Message Board Modal (Manual Switch + Queue) -->
+    <div id="message-board-modal" class="modal-backdrop">
+        <div class="modal-content">
+            <div class="flex justify-between items-center p-5 border-b border-slate-100 bg-amber-50/50">
+                <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2"><div class="bg-amber-100 p-2 rounded-lg text-amber-600"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z" /></svg></div> Papan Pesan</h2>
+                <button id="close-msg-modal" class="text-slate-400 hover:text-slate-600 p-1"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+            </div>
+            
+            <div class="p-5 overflow-y-auto max-h-[70vh]">
+                <!-- BUTTON CREATE NEW (Admin Only) -->
+                <div id="msg-admin-controls" class="hidden mb-6">
+                    <button id="btn-create-broadcast" class="w-full bg-slate-800 text-white font-bold py-3 px-4 rounded-xl hover:bg-slate-900 transition-all shadow-md flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        Buat Pengumuman Baru
+                    </button>
+                </div>
+
+                <!-- ALL BROADCASTS (Controlled by Switch) -->
+                <div class="mb-6">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 flex justify-between items-center">
+                        Daftar Pesan
+                        <input type="text" id="msg-search-history" class="text-xs border border-slate-200 rounded px-2 py-1 w-32 font-normal" placeholder="Cari pesan...">
+                    </h3>
+                    <div id="msg-list" class="space-y-3">
+                        <!-- Dynamic Content -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Broadcast Modal (No Dates) -->
+    <div id="create-broadcast-modal" class="modal-backdrop">
+        <div class="modal-content">
+            <div class="flex justify-between items-center p-5 border-b border-slate-100 bg-slate-50">
+                <h2 class="text-lg font-bold text-slate-800">Tulis Pengumuman</h2>
+                <button id="close-create-broadcast" class="text-slate-400 hover:text-slate-600"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+            </div>
+            <div class="p-6">
+                <form id="broadcast-form" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1.5">Isi Pesan (Support: *bold*, _italic_, - list)</label>
+                        <textarea id="broadcast-text" rows="4" class="input-modern" placeholder="Contoh: *PENTING* Harap kumpul jam 13.00." required></textarea>
+                    </div>
+                    
+                    <!-- Image Input Section -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1.5">Gambar (Opsional)</label>
+                        <div class="mt-1">
+                            <input type="file" id="broadcast-image-input" class="hidden" accept="image/*">
+                            <div id="broadcast-image-preview-container" class="hidden relative w-full h-40 mt-2 border rounded-xl overflow-hidden bg-slate-100">
+                                <img id="broadcast-image-preview" class="w-full h-full object-contain">
+                                <button type="button" id="delete-broadcast-image-btn" class="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                                </button>
+                            </div>
+                            <button type="button" id="add-broadcast-image-btn" class="mt-2 text-xs font-bold text-brand-600 hover:text-brand-800 flex items-center gap-1 bg-brand-50 px-3 py-2 rounded-lg border border-brand-100 hover:bg-brand-100 transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                                [+ Tambah Gambar]
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100 mt-2">
+                        <button type="submit" class="w-full bg-brand-600 text-white font-bold py-3 rounded-xl hover:bg-brand-700 shadow-md">Terbitkan (Langsung Tayang)</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signInAnonymously, signOut, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, doc, addDoc, updateDoc, deleteDoc, query, serverTimestamp, getDocs, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        const firebaseConfig = {"apiKey":"AIzaSyBmTDz8euATDpgrnquSTIJ8Vjm8id-8NgM","authDomain":"logbook-be079.firebaseapp.com","projectId":"logbook-be079","storageBucket":"logbook-be079.appspot.com","messagingSenderId":"635556987816","appId":"1:635556987816:web:71c64b3e70448c4768539d"};
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const APP_VERSION = "5.9.0"; 
+        let userId = null;
+        let isPowerUser = false;
+        let isUserLoggedIn = false;
+        let logs = []; 
+        let tvCustomers = [];
+        let broadcastHistory = [];
+        let tempBroadcastImage = null; 
+        
+        let jobCategories = ["MAINTENANCE", "INSTALASI", "SCHEDULE", "LIST REDAMAN UNSPEC"];
+        let jobTypeMap = {}; 
+        let jobTypes = [], technicians = [], areaOptions = [], tvDeviceTypes = []; 
+        let categoryMapping = {}; 
+        let reportIncludedJobs = []; 
+        
+        // Settings State
+        let isAutoReportActive = false;
+        
+        let showAll = false;
+        let dataInitialized = false;
+
+        // --- NEW LOGIC: CUSTOMER STATS ---
+        const BASE_CUSTOMERS_2026 = 990;
+        const START_DATE_2026 = new Date('2026-01-01');
+
+        const categoryColors = {
+            "MAINTENANCE": "text-orange-600 bg-orange-50 border-orange-500",
+            "INSTALASI": "text-blue-600 bg-blue-50 border-blue-500",
+            "SCHEDULE": "text-purple-600 bg-purple-50 border-purple-500",
+            "LIST REDAMAN UNSPEC": "text-slate-600 bg-slate-100 border-slate-400",
+            "DEFAULT": "text-gray-600 bg-gray-50 border-gray-300"
+        };
+
+        const el = (id) => document.getElementById(id);
+        function debounce(func, delay) { let t; return (...a) => { clearTimeout(t); t = setTimeout(()=>func.apply(this,a), delay); }; }
+        function showModal(content, type = 'alert', callback, extraClass = '', locked = false) {
+            el('modal-container').innerHTML = ''; 
+            const mb = document.createElement('div'); 
+            mb.className = `modal-backdrop show ${locked ? 'locked' : ''}`;
+            
+            const mc = document.createElement('div'); mc.className = `modal-content ${extraClass}`;
+            if (typeof content === 'string') { mc.innerHTML = `<div class="p-6 text-center"><p class="text-slate-700 font-medium mb-6">${content}</p></div>`; } 
+            else { if(content.firstElementChild && content.firstElementChild.classList.contains('modal-custom-wrapper')){ mc.innerHTML = ''; mc.appendChild(content); } else { const wrapper = document.createElement('div'); wrapper.className = 'p-6'; wrapper.appendChild(content); mc.appendChild(wrapper); } }
+            
+            const bd = document.createElement('div'); 
+            bd.className = 'p-4 bg-slate-50 border-t border-slate-100 flex justify-center gap-3 rounded-b-2xl';
+            if (type !== 'custom') {
+                if (type === 'confirm' || type === 'form') {
+                    const cb = document.createElement('button'); cb.textContent = (type === 'form') ? 'Simpan' : 'Ya, Lanjutkan';
+                    cb.className = 'bg-brand-600 text-white font-semibold py-2 px-5 rounded-lg hover:bg-brand-700 transition-colors shadow-sm text-sm';
+                    cb.onclick = () => { if (callback) callback(true); }; bd.appendChild(cb);
+                    const ab = document.createElement('button'); ab.textContent = 'Batal';
+                    ab.className = 'bg-white text-slate-600 border border-slate-200 font-medium py-2 px-5 rounded-lg hover:bg-slate-50 transition-colors text-sm';
+                    ab.onclick = () => { closeModal(); if (callback) callback(false); }; bd.appendChild(ab);
+                } else {
+                    const ob = document.createElement('button'); ob.textContent = 'Mengerti';
+                    ob.className = 'bg-brand-600 text-white font-semibold py-2 px-6 rounded-lg hover:bg-brand-700 transition-colors shadow-sm text-sm';
+                    ob.onclick = () => { closeModal(); if (callback) callback(true); }; bd.appendChild(ob);
+                }
+                mc.appendChild(bd);
+            }
+            mb.appendChild(mc); el('modal-container').appendChild(mb);
+            if (!locked) mb.addEventListener('click', (e) => { if (e.target === mb) closeModal(); });
+        }
+        function closeModal() { const m = document.querySelector('.modal-backdrop'); if(m) { m.classList.remove('show'); setTimeout(() => el('modal-container').innerHTML = '', 200); } }
+
+        async function deleteLog(id) { try { await deleteDoc(doc(db, `artifacts/${APP_ID}/dailyWorkLog`, id)); } catch(e){ alert(e.message); } }
+
+        function formatText(rawText) {
+            if (!rawText) return '';
+            let html = rawText.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            html = html.replace(/(?:(?:^|\n)\s*[-*]\s+.+)+/g, (match) => { const items = match.trim().split('\n').map(line => `<li>${line.trim().replace(/^[-*]\s+/, '')}</li>`).join(''); return `<ul class="list-disc pl-5 my-2 text-left">${items}</ul>`; });
+            html = html.replace(/(?:(?:^|\n)\s*\d+\.\s+.+)+/g, (match) => { const items = match.trim().split('\n').map(line => `<li>${line.trim().replace(/^\d+\.\s+/, '')}</li>`).join(''); return `<ol class="list-decimal pl-5 my-2 text-left">${items}</ol>`; });
+            html = html.replace(/\*(.*?)\*/g, '<strong>$1</strong>').replace(/_(.*?)_/g, '<em>$1</em>');
+            const blocks = html.split(/(<ul.*?<\/ul>|<ol.*?<\/ol>)/s);
+            return blocks.map(block => { if (block.startsWith('<ul') || block.startsWith('<ol')) return block; return block.replace(/\n/g, '<br>'); }).join('');
+        }
+
+        function processImageFile(file, maxWidth = 800, quality = 0.7) {
+            return new Promise((resolve, reject) => {
+                if (!file.type.startsWith('image/')) { reject(new Error('File harus berupa gambar.')); return; }
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas'); let { width, height } = img;
+                        if (width > maxWidth) { height = (maxWidth / width) * height; width = maxWidth; }
+                        canvas.width = width; canvas.height = height;
+                        const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    }; img.onerror = reject; img.src = e.target.result;
+                }; reader.onerror = reject; reader.readAsDataURL(file);
+            });
+        }
+
+        // --- HELPER: CALCULATE CUSTOMER STATS ---
+        function getCustomerStats() {
+            // 1. Base Logic
+            const newInstallsTotal = logs.filter(l => 
+                l.jobType.toLowerCase().includes('pasang baru') && 
+                new Date(l.date) >= START_DATE_2026
+            ).length;
+
+            const stoppedTotal = logs.filter(l => 
+                l.jobType.toLowerCase().includes('berhenti') && 
+                new Date(l.date) >= START_DATE_2026
+            ).length;
+            
+            const totalCustomers = BASE_CUSTOMERS_2026 + newInstallsTotal - stoppedTotal;
+            
+            // 2. Monthly Logic
+            const now = new Date();
+            const currentMonthStr = now.toISOString().slice(0, 7); // YYYY-MM
+            
+            // Previous Month Logic
+            const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            const prevMonthStr = prevDate.toISOString().slice(0, 7);
+
+            // This Month Stats
+            const thisMonthInstalls = logs.filter(l => 
+                l.jobType.toLowerCase().includes('pasang baru') && 
+                l.date.startsWith(currentMonthStr)
+            ).length;
+
+            const thisMonthStopped = logs.filter(l => 
+                l.jobType.toLowerCase().includes('berhenti') && 
+                l.date.startsWith(currentMonthStr)
+            ).length;
+
+            // Last Month Stats (Net Growth)
+            const lastMonthInstalls = logs.filter(l => 
+                l.jobType.toLowerCase().includes('pasang baru') && 
+                l.date.startsWith(prevMonthStr)
+            ).length;
+            
+            const lastMonthStopped = logs.filter(l => 
+                l.jobType.toLowerCase().includes('berhenti') && 
+                l.date.startsWith(prevMonthStr)
+            ).length;
+
+            const growthLastMonth = lastMonthInstalls - lastMonthStopped;
+
+            return { 
+                totalCustomers, 
+                thisMonthInstalls, 
+                thisMonthStopped,
+                growthLastMonth,
+                totalNewSince2026: newInstallsTotal 
+            };
+        }
+
+        // --- SIMPLIFIED REPORT ---
+        function openReportModal() {
+            const container = document.createElement('div');
+            const now = new Date(); const currentMonth = now.toISOString().slice(0, 7); 
+            // All jobTypes are included by default
+            const allJobTypes = jobTypes.sort();
+            
+            // Get Stats
+            const stats = getCustomerStats();
+            const growthSign = stats.growthLastMonth > 0 ? '+' : '';
+            // Growth comparison color logic used in the report modal only
+            const growthColorClass = stats.growthLastMonth >= 0 ? "text-green-600" : "text-red-600";
+
+            container.innerHTML = `
+                <div class="flex justify-between items-center p-5 border-b border-slate-100 bg-purple-50/50">
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <div class="bg-purple-100 p-2 rounded-lg text-purple-600"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg></div>
+                        Laporan Bulanan
+                    </h2>
+                    <button id="close-report-modal" class="text-slate-400 hover:text-slate-600 p-1"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+                </div>
+                <div class="p-5 overflow-y-auto" style="max-height: 80vh;">
+                    
+                    <!-- SUPER CARD IN MODAL (Preview) -->
+                    <div class="bg-gradient-to-br from-indigo-600 to-purple-700 rounded-2xl p-6 text-white mb-6 shadow-lg relative overflow-hidden">
+                        <div class="absolute right-0 top-0 p-4 opacity-10"><svg xmlns="http://www.w3.org/2000/svg" class="h-32 w-32" fill="currentColor" viewBox="0 0 20 20"><path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z" /></svg></div>
+                        
+                        <!-- Top Section: Total -->
+                        <div class="relative z-10 text-center mb-6">
+                            <h3 class="text-sm font-bold text-indigo-200 uppercase tracking-widest mb-1">Total Pelanggan Aktif</h3>
+                            <div class="text-5xl font-black tracking-tight mb-2">${stats.totalCustomers}</div>
+                            <div class="inline-block bg-white/10 backdrop-blur-sm rounded-full px-3 py-1 text-[10px] font-medium text-indigo-100">
+                                Start 2026: <strong>${BASE_CUSTOMERS_2026}</strong>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Section: Grid -->
+                        <div class="relative z-10 grid grid-cols-3 gap-2 border-t border-white/10 pt-4 text-center">
+                            <div>
+                                <div class="text-xs text-indigo-200 mb-1">Pertumbuhan (Lalu)</div>
+                                <div class="font-bold text-lg">${growthSign}${stats.growthLastMonth}</div>
+                            </div>
+                            <div class="border-l border-white/10">
+                                <div class="text-xs text-red-200 mb-1">Berhenti (Ini)</div>
+                                <div class="font-bold text-lg text-red-100">-${stats.thisMonthStopped}</div>
+                            </div>
+                            <div class="border-l border-white/10">
+                                <div class="text-xs text-green-200 mb-1">Pasang Baru (Ini)</div>
+                                <div class="font-bold text-lg text-green-100">+${stats.thisMonthInstalls}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3 mb-6 bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+                        <label class="text-sm font-bold text-slate-600">Periode:</label>
+                        <input type="month" id="report-month" value="${currentMonth}" class="input-modern w-auto font-mono">
+                    </div>
+                    <div class="flex space-x-1 bg-slate-100 p-1 rounded-xl mb-6">
+                        <button id="tab-report-jobs" class="flex-1 py-2 px-4 rounded-lg text-sm font-bold bg-white text-purple-600 shadow-sm transition-all">Rekap Pekerjaan</button>
+                        <button id="tab-report-tech" class="flex-1 py-2 px-4 rounded-lg text-sm font-bold text-slate-500 hover:text-slate-700 transition-all">Kinerja Teknisi</button>
+                    </div>
+                    <div id="content-report-jobs" class="space-y-4">
+                        <div class="flex justify-between items-center"><h3 class="font-bold text-slate-700">Rincian Pekerjaan Terpilih</h3><button id="btn-config-report" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-1 font-semibold transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg> Konfigurasi</button></div>
+                        <div id="report-jobs-result" class="grid grid-cols-1 gap-3"></div>
+                    </div>
+                    <div id="content-report-tech" class="space-y-4 hidden">
+                        <div class="bg-yellow-50 border border-yellow-100 p-3 rounded-lg text-xs text-yellow-700 mb-2">* 1 Poin dihitung untuk setiap teknisi yang namanya tercatat.</div>
+                        <div id="report-tech-result" class="space-y-3"></div>
+                    </div>
+                    
+                    <!-- SLIDE-OUT CONFIG PANEL (RESTORED) -->
+                    <div id="view-report-config" class="absolute inset-0 bg-white p-5 transform translate-x-full transition-transform duration-300 z-20 flex flex-col">
+                        <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-100">
+                            <h3 class="font-bold text-slate-800">Pilih Pekerjaan untuk Laporan</h3>
+                            <button id="btn-close-config" class="text-sm text-slate-500 hover:text-slate-800 font-bold">Selesai</button>
+                        </div>
+                        <div class="flex-grow overflow-y-auto space-y-2" id="config-job-list"></div>
+                        <div class="pt-4 border-t border-slate-100">
+                            <button id="btn-save-config" class="w-full bg-purple-600 text-white font-bold py-3 rounded-xl hover:bg-purple-700 transition-colors">Simpan Pengaturan</button>
+                        </div>
+                    </div>
+                </div>`;
+
+            showModal(container, 'custom', null, 'wide-modal modal-custom-wrapper');
+            const monthInput = container.querySelector('#report-month');
+            
+            const renderJobReport = () => {
+                const [y, m] = monthInput.value.split('-'); const targetDate = new Date(parseInt(y), parseInt(m)-1);
+                const monthlyLogs = logs.filter(l => { const d = new Date(l.date); return d.getMonth() === targetDate.getMonth() && d.getFullYear() === targetDate.getFullYear(); });
+                const resultDiv = container.querySelector('#report-jobs-result');
+                
+                if(reportIncludedJobs.length === 0) { 
+                    resultDiv.innerHTML = `<div class="text-center py-8 text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">Belum ada jenis pekerjaan yang dipilih.<br>Klik tombol <b>Konfigurasi</b> di atas.</div>`; 
+                    return; 
+                }
+
+                let html = '';
+                reportIncludedJobs.forEach(jobType => {
+                    const count = monthlyLogs.filter(l => l.jobType === jobType).length;
+                    html += `<div class="flex justify-between items-center p-4 bg-white border border-slate-100 rounded-xl shadow-sm"><span class="font-medium text-slate-700">${jobType}</span><span class="text-lg font-bold text-purple-600 bg-purple-50 px-3 py-1 rounded-lg">${count}</span></div>`;
+                });
+                resultDiv.innerHTML = html;
+            };
+
+            const renderTechReport = () => {
+                const [y, m] = monthInput.value.split('-'); const targetDate = new Date(parseInt(y), parseInt(m)-1);
+                const monthlyLogs = logs.filter(l => { const d = new Date(l.date); return d.getMonth() === targetDate.getMonth() && d.getFullYear() === targetDate.getFullYear(); });
+                const techStats = {}; technicians.forEach(t => techStats[t] = { total: 0, details: {} });
+                monthlyLogs.forEach(l => {
+                    if(!l.technician) return;
+                    l.technician.split(',').map(t => t.trim()).forEach(techName => {
+                        if (!techStats[techName]) techStats[techName] = { total: 0, details: {} };
+                        techStats[techName].total += 1;
+                        if(!techStats[techName].details[l.jobType]) techStats[techName].details[l.jobType] = 0;
+                        techStats[techName].details[l.jobType] += 1;
+                    });
+                });
+                const sortedTechs = Object.entries(techStats).filter(([_, stats]) => stats.total > 0).sort((a, b) => b[1].total - a[1].total);
+                const resultDiv = container.querySelector('#report-tech-result');
+                if (sortedTechs.length === 0) { resultDiv.innerHTML = `<div class="text-center py-8 text-slate-400">Tidak ada data kinerja bulan ini.</div>`; return; }
+                resultDiv.innerHTML = sortedTechs.map(([name, stats], idx) => {
+                    const rankColor = idx === 0 ? 'bg-yellow-100 text-yellow-700 border-yellow-200' : (idx === 1 ? 'bg-slate-100 text-slate-700 border-slate-200' : (idx === 2 ? 'bg-orange-50 text-orange-700 border-orange-100' : 'bg-white border-slate-100'));
+                    const trophy = idx === 0 ? '🏆 ' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx+1} `));
+                    const detailStr = Object.entries(stats.details).map(([job, c]) => `${job}: ${c}`).join(', ');
+                    return `<div class="border rounded-xl p-4 ${rankColor} shadow-sm"><div class="flex justify-between items-center mb-1"><h4 class="font-bold text-lg">${trophy}${name}</h4><span class="text-2xl font-black">${stats.total}</span></div><p class="text-xs opacity-75 truncate">${detailStr}</p></div>`;
+                }).join('');
+            };
+
+            renderJobReport();
+            monthInput.addEventListener('change', () => { if(container.querySelector('#tab-report-jobs').classList.contains('bg-white')) renderJobReport(); else renderTechReport(); });
+
+            const tabJobs = container.querySelector('#tab-report-jobs');
+            const tabTech = container.querySelector('#tab-report-tech');
+            const contentJobs = container.querySelector('#content-report-jobs');
+            const contentTech = container.querySelector('#content-report-tech');
+
+            tabJobs.onclick = () => { tabJobs.className = "flex-1 py-2 px-4 rounded-lg text-sm font-bold bg-white text-purple-600 shadow-sm transition-all"; tabTech.className = "flex-1 py-2 px-4 rounded-lg text-sm font-bold text-slate-500 hover:text-slate-700 transition-all"; contentJobs.classList.remove('hidden'); contentTech.classList.add('hidden'); renderJobReport(); };
+            tabTech.onclick = () => { tabTech.className = "flex-1 py-2 px-4 rounded-lg text-sm font-bold bg-white text-purple-600 shadow-sm transition-all"; tabJobs.className = "flex-1 py-2 px-4 rounded-lg text-sm font-bold text-slate-500 hover:text-slate-700 transition-all"; contentTech.classList.remove('hidden'); contentJobs.classList.add('hidden'); renderTechReport(); };
+
+            // --- CONFIG PANEL LOGIC (RESTORED) ---
+            const configView = container.querySelector('#view-report-config');
+            const btnConfig = container.querySelector('#btn-config-report');
+            const btnCloseConfig = container.querySelector('#btn-close-config');
+            const btnSaveConfig = container.querySelector('#btn-save-config');
+            const configList = container.querySelector('#config-job-list');
+
+            // Open Config Panel
+            btnConfig.onclick = () => {
+                configList.innerHTML = jobTypes.sort().map(job => `<label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-slate-50 cursor-pointer"><input type="checkbox" value="${job}" ${reportIncludedJobs.includes(job) ? 'checked' : ''} class="w-5 h-5 text-purple-600 rounded focus:ring-purple-500"><span class="text-slate-700 font-medium">${job}</span></label>`).join('');
+                configView.classList.remove('translate-x-full');
+            };
+
+            const closeConfig = () => configView.classList.add('translate-x-full');
+            btnCloseConfig.onclick = closeConfig;
+
+            // Save Config
+            btnSaveConfig.onclick = async () => {
+                const selected = Array.from(configList.querySelectorAll('input:checked')).map(cb => cb.value);
+                try { 
+                    await setDoc(doc(db, "artifacts", APP_ID, "options", "public-options"), { reportIncludedJobs: selected }, { merge: true });
+                    // Update local state immediately for UI responsiveness
+                    reportIncludedJobs = selected;
+                    closeConfig(); 
+                    setTimeout(() => renderJobReport(), 300); 
+                } catch(e) { 
+                    alert("Gagal menyimpan: " + e.message); 
+                }
+            };
+
+            container.querySelector('#close-report-modal').onclick = closeModal;
+        }
+
+        // --- QUEUE & MANUAL TOGGLE SYSTEM (UPDATED RITME) ---
+        function getSeenMessages() {
+            // Menggunakan key baru '_v2' agar data lama ter-reset dan mengikuti aturan sesi baru
+            try { return JSON.parse(localStorage.getItem('rino_seen_broadcasts_v2')) || []; } 
+            catch { return []; }
+        }
+
+        function saveSeenMessage(uniqueToken) {
+            const seen = getSeenMessages();
+            if (!seen.includes(uniqueToken)) { 
+                seen.push(uniqueToken); 
+                localStorage.setItem('rino_seen_broadcasts_v2', JSON.stringify(seen)); 
+            }
+        }
+
+        function checkAutoPopups() {
+            // 1. TIME GATE (Gerbang Waktu)
+            // Hanya jalan di jam 08:00 sampai 14:59 (Jam 15:00 stop)
+            const now = new Date();
+            const hour = now.getHours();
+            
+            if (hour < 8 || hour >= 15) return; // Di luar jam kerja = Stop.
+
+            // 2. SESSION LOGIC (Penentuan Sesi)
+            // < 12.00 = Sesi Pagi, >= 12.00 = Sesi Siang
+            const sessionSuffix = hour < 12 ? '_PAGI' : '_SIANG';
+
+            // 3. BROADCAST QUEUE SYSTEM
+            const seenIds = getSeenMessages();
+            const activeBroadcasts = broadcastHistory.filter(m => m.isActive === true);
+            
+            // Filter: Cek apakah ID Pesan + Sesi (misal: "123abc_PAGI") sudah ada di memori
+            const unseenBroadcasts = activeBroadcasts.filter(m => !seenIds.includes(m.id + sessionSuffix));
+
+            if (unseenBroadcasts.length === 0) return;
+
+            // Show the first one in the queue
+            const msgToShow = unseenBroadcasts[0]; 
+            
+            // Color Logic
+            const colors = ['broadcast-theme-blue', 'broadcast-theme-red', 'broadcast-theme-green', 'broadcast-theme-yellow'];
+            const colorIndex = msgToShow.id.charCodeAt(0) % colors.length;
+            const themeClass = colors[colorIndex];
+
+            // Image Logic
+            const imageHTML = msgToShow.imageUrl ? 
+                `<div class="mb-4 rounded-xl overflow-hidden shadow-sm border border-slate-100 bg-white">
+                    <img src="${msgToShow.imageUrl}" class="w-full max-h-48 object-contain">
+                 </div>` : '';
+
+            // Construct Modal Content
+            const content = document.createElement('div');
+            content.innerHTML = `
+                <div class="text-center p-6 ${themeClass} rounded-2xl border-2 border-dashed border-slate-300/50">
+                    <div class="w-16 h-16 bg-white/50 rounded-full flex items-center justify-center mx-auto mb-4 animate-bounce shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" /></svg>
+                    </div>
+                    <h3 class="text-xl font-black mb-3 uppercase tracking-wide opacity-80">
+                        PENGUMUMAN (${hour < 12 ? 'PAGI' : 'SIANG'})
+                    </h3>
+                    ${imageHTML}
+                    <div class="bg-white/80 p-5 rounded-xl border border-black/5 text-left shadow-sm">
+                        <div class="text-slate-800 text-lg leading-relaxed formatted-text">${formatText(msgToShow.message)}</div>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button id="broadcast-ack-btn" class="w-full bg-slate-800 text-white font-black py-4 rounded-xl hover:bg-slate-900 transition-transform active:scale-95 shadow-lg text-lg uppercase tracking-wider">
+                        SAYA PAHAM
+                    </button>
+                </div>
+            `;
+
+            showModal(content, 'custom', null, 'modal-custom-wrapper', true); // locked = true
+            
+            setTimeout(() => {
+                const btn = document.getElementById('broadcast-ack-btn');
+                if (btn) btn.onclick = () => { 
+                    // PENTING: Simpan ID + Suffix Sesi (Contoh: "123_PAGI")
+                    saveSeenMessage(msgToShow.id + sessionSuffix); 
+                    closeModal(); 
+                };
+            }, 100);
+        }
+
+        // --- DASHBOARD WIDGET RENDERER (Updated with SUPER CARD) ---
+        function renderDashboardWidget() {
+            if (!isAutoReportActive) return '';
+            
+            const stats = getCustomerStats();
+            const growthSign = stats.growthLastMonth > 0 ? '+' : '';
+            
+            return `
+            <div id="dashboard-widget" class="bg-gradient-to-br from-indigo-600 to-purple-700 rounded-2xl p-6 mb-6 shadow-lg relative overflow-hidden cursor-pointer transform hover:scale-[1.01] transition-all text-white" onclick="openReportModal()">
+                
+                <!-- Background Decoration -->
+                <div class="absolute right-0 top-0 p-4 opacity-10 pointer-events-none">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-32 w-32" fill="currentColor" viewBox="0 0 20 20"><path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z" /></svg>
+                </div>
+
+                <!-- Top Section: Total -->
+                <div class="relative z-10 text-center mb-6">
+                    <h3 class="text-xs font-bold text-indigo-200 uppercase tracking-widest mb-1 flex items-center justify-center gap-2">
+                        <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+                        Statistik Pelanggan (Live)
+                    </h3>
+                    <div class="text-5xl font-black tracking-tight mb-2 drop-shadow-md">${stats.totalCustomers}</div>
+                    <div class="inline-block bg-white/10 backdrop-blur-sm rounded-full px-3 py-1 text-[10px] font-medium text-indigo-100 border border-white/10 shadow-sm">
+                        Start 2026: <strong>${BASE_CUSTOMERS_2026}</strong>
+                    </div>
+                </div>
+
+                <!-- Bottom Section: Grid -->
+                <div class="relative z-10 grid grid-cols-3 gap-2 border-t border-white/10 pt-4 text-center">
+                    <div>
+                        <div class="text-[10px] text-indigo-200 mb-1 uppercase font-semibold">Pertumbuhan (Lalu)</div>
+                        <div class="font-bold text-lg">${growthSign}${stats.growthLastMonth}</div>
+                    </div>
+                    <div class="border-l border-white/10">
+                        <div class="text-[10px] text-red-200 mb-1 uppercase font-semibold">Berhenti (Ini)</div>
+                        <div class="font-bold text-lg text-red-100">-${stats.thisMonthStopped}</div>
+                    </div>
+                    <div class="border-l border-white/10">
+                        <div class="text-[10px] text-green-200 mb-1 uppercase font-semibold">Pasang Baru (Ini)</div>
+                        <div class="font-bold text-lg text-green-100">+${stats.thisMonthInstalls}</div>
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+
+        // Make openReportModal globally accessible for the widget onclick
+        window.openReportModal = openReportModal;
+
+        function openMessageBoard() {
+            const modal = el('message-board-modal');
+            const msgList = el('msg-list');
+            const search = el('msg-search-history');
+            const btnCreate = el('btn-create-broadcast');
+            
+            if (isPowerUser) el('msg-admin-controls').classList.remove('hidden');
+            else el('msg-admin-controls').classList.add('hidden');
+
+            const render = (term = '') => {
+                const filtered = broadcastHistory.filter(m => m.message.toLowerCase().includes(term));
+                
+                if (filtered.length === 0) {
+                    msgList.innerHTML = '<div class="text-center py-4 text-xs italic text-slate-400">Tidak ada pesan.</div>';
+                    return;
+                }
+
+                msgList.innerHTML = filtered.map(m => {
+                    const isActive = m.isActive === true;
+                    // Logic: If active, show Green styling. If inactive, show Gray.
+                    const containerClass = isActive ? "bg-green-50 border-green-200" : "bg-slate-50 border-slate-200 opacity-75";
+                    const statusBadge = isActive 
+                        ? `<span class="text-[10px] font-black text-green-700 uppercase tracking-wide bg-green-100 px-2 py-0.5 rounded animate-pulse">TAYANG</span>` 
+                        : `<span class="text-[10px] font-bold text-slate-500 uppercase bg-slate-200 px-2 py-0.5 rounded">MATI (OFF)</span>`;
+
+                    return `
+                        <div class="${containerClass} p-4 rounded-xl border relative transition-all hover:shadow-md">
+                            <div class="flex justify-between items-start mb-2">
+                                <div class="flex items-center gap-2">${statusBadge}</div>
+                                ${isPowerUser ? `
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" class="sr-only peer toggle-active-btn" data-id="${m.id}" ${isActive ? 'checked' : ''}>
+                                    <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-green-600"></div>
+                                </label>
+                                ` : ''}
+                            </div>
+                            <p class="text-slate-800 font-bold text-sm mb-2 whitespace-pre-wrap leading-relaxed">"${m.message}"</p>
+                            ${m.imageUrl ? '<div class="mb-1"><span class="text-[10px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded">🖼️ Ada Gambar</span></div>' : ''}
+                            <div class="text-[10px] text-slate-400 font-mono text-right">
+                                Dibuat: ${m.timestamp ? new Date(m.timestamp.toDate()).toLocaleDateString('id-ID') : '-'}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                if (isPowerUser) {
+                    msgList.querySelectorAll('.toggle-active-btn').forEach(toggle => {
+                        toggle.onchange = async (e) => {
+                            const newState = e.target.checked;
+                            try {
+                                await updateDoc(doc(db, `artifacts/${APP_ID}/broadcastHistory`, toggle.dataset.id), { isActive: newState });
+                                // No need to re-render immediately as onSnapshot will handle it, but for UI responsiveness:
+                                render(search.value.toLowerCase());
+                            } catch(err) { 
+                                alert("Gagal update: " + err.message); 
+                                e.target.checked = !newState; // Revert switch if fail
+                            }
+                        };
+                    });
+                }
+            };
+            
+            render();
+            search.oninput = (e) => render(e.target.value.toLowerCase());
+            el('close-msg-modal').onclick = () => modal.classList.remove('show');
+            btnCreate.onclick = () => openCreateBroadcastModal();
+            modal.classList.add('show');
+        }
+
+        function openCreateBroadcastModal() {
+            const modal = el('create-broadcast-modal');
+            const form = el('broadcast-form');
+            const txt = el('broadcast-text');
+            
+            // Reset Form & Image
+            form.reset();
+            tempBroadcastImage = null;
+            el('broadcast-image-preview').src = '';
+            el('broadcast-image-preview-container').classList.add('hidden');
+            el('add-broadcast-image-btn').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg> [+ Tambah Gambar]`;
+
+            el('message-board-modal').classList.remove('show'); 
+            modal.classList.add('show');
+
+            el('close-create-broadcast').onclick = () => {
+                modal.classList.remove('show');
+                el('message-board-modal').classList.add('show');
+            };
+
+            el('add-broadcast-image-btn').onclick = () => el('broadcast-image-input').click();
+            el('broadcast-image-input').onchange = async (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    try {
+                        const base64 = await processImageFile(file);
+                        tempBroadcastImage = base64;
+                        el('broadcast-image-preview').src = base64;
+                        el('broadcast-image-preview-container').classList.remove('hidden');
+                        el('add-broadcast-image-btn').innerText = "Ganti Gambar";
+                    } catch (err) { alert(err.message); }
+                }
+                e.target.value = '';
+            };
+            el('delete-broadcast-image-btn').onclick = () => {
+                tempBroadcastImage = null;
+                el('broadcast-image-preview').src = '';
+                el('broadcast-image-preview-container').classList.add('hidden');
+                el('add-broadcast-image-btn').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg> [+ Tambah Gambar]`;
+            };
+
+            form.onsubmit = async (e) => {
+                e.preventDefault();
+                const msg = txt.value.trim();
+                if (!msg) return alert("Isi pesan!");
+
+                try {
+                    await addDoc(collection(db, `artifacts/${APP_ID}/broadcastHistory`), {
+                        message: msg,
+                        imageUrl: tempBroadcastImage,
+                        isActive: true, // Default ON
+                        timestamp: serverTimestamp(),
+                        createdBy: userId
+                    });
+                    modal.classList.remove('show');
+                    alert("Broadcast DITERBITKAN dan LANGSUNG TAYANG!");
+                    openMessageBoard();
+                } catch(err) { alert("Gagal: " + err.message); }
+            };
+        }
+
+        // --- Logic Data TV (Existing - No Changes) ---
+        function calculateDurationDetailed(timestamp) {
+            if (!timestamp) return { text: '<span class="text-green-600 font-bold text-xs">Baru Input</span>', date: '-' };
+            const start = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+            const now = new Date();
+            const diffDays = Math.ceil(Math.abs(now - start) / (1000 * 60 * 60 * 24)); 
+            const dateStr = start.toLocaleDateString('id-ID', {day:'numeric', month:'short', year:'numeric'});
+            if (diffDays < 30) return { text: '<span class="text-green-600 font-bold text-xs badge badge-green">Baru Pasang</span>', date: dateStr };
+            const months = Math.floor(diffDays / 30);
+            if (months < 12) return { text: `<span class="text-slate-700 font-medium text-xs">${months} Bulan</span>`, date: dateStr };
+            const years = Math.floor(months / 12); const rem = months % 12;
+            return { text: `<span class="text-indigo-600 font-bold text-xs">${years} Thn ${rem > 0 ? rem + ' Bln' : ''}</span>`, date: dateStr };
+        }
+
+        function openTvCustomersModal() {
+            const isReadOnly = !isPowerUser;
+            const container = document.createElement('div');
+            container.innerHTML = `
+                <div class="flex justify-between items-center p-5 border-b border-slate-100 bg-indigo-50/30">
+                    <div class="flex items-center gap-3">
+                        <div class="p-2 bg-indigo-100 rounded-lg text-indigo-600"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg></div>
+                        <h2 class="text-xl font-bold text-slate-800">Data Pelanggan TV</h2>
+                    </div>
+                    <div class="flex gap-2">
+                        ${!isReadOnly ? `<button id="btn-add-tv" class="bg-indigo-600 text-white text-xs font-bold px-3 py-2 rounded-lg hover:bg-indigo-700 transition-colors">+ Baru</button>` : ''}
+                        <button id="close-tv-modal" class="text-slate-400 hover:text-slate-600 transition-colors p-1"><svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+                    </div>
+                </div>
+                <div class="relative overflow-hidden" style="min-height: 400px;">
+                    <div id="tv-list-view" class="p-5 space-y-5 transition-transform duration-300 ease-in-out absolute inset-0 overflow-y-auto">
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg></div>
+                            <input type="text" id="tv-search-input" class="input-modern pl-9 border-slate-200" placeholder="Cari nama, area, atau jenis alat...">
+                        </div>
+                        <div class="hidden md:block border border-slate-200 rounded-xl overflow-hidden">
+                            <table class="w-full text-sm text-left text-slate-600"><thead class="text-xs text-slate-500 uppercase bg-slate-50 sticky top-0 z-10"><tr><th class="px-4 py-3 font-semibold">Nama</th><th class="px-4 py-3 font-semibold">Area</th><th class="px-4 py-3 font-semibold">Alat</th><th class="px-4 py-3 font-semibold">Durasi</th><th class="px-4 py-3 font-semibold">Tgl Pasang</th>${!isReadOnly ? '<th class="px-4 py-3 text-right">Aksi</th>' : ''}</tr></thead><tbody id="tv-customer-list-body" class="divide-y divide-slate-100 bg-white"></tbody></table>
+                        </div>
+                        <div id="tv-customer-cards-mobile" class="md:hidden space-y-3 pb-10"></div>
+                    </div>
+                    <div id="tv-add-view" class="p-5 absolute inset-0 bg-white transform translate-x-full transition-transform duration-300 ease-in-out overflow-y-auto">
+                        <button id="btn-back-tv-list" class="text-indigo-600 font-bold text-sm mb-4 flex items-center gap-1 hover:underline"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg> Kembali</button>
+                        <h3 class="text-lg font-bold text-slate-800 mb-6">Input Pelanggan TV Baru</h3>
+                        <form id="add-tv-customer-form" class="space-y-4">
+                            <div><label class="block text-xs font-bold text-slate-500 mb-1">Nama Pelanggan</label><input type="text" id="tv-name" placeholder="Nama Pelanggan" required class="input-modern"></div>
+                            <div><label class="block text-xs font-bold text-slate-500 mb-1">Area</label><select id="tv-area" required class="input-modern"><option value="">- Pilih Area -</option>${areaOptions.sort().map(a => `<option value="${a}">${a}</option>`).join('')}</select></div>
+                            <div><label class="block text-xs font-bold text-slate-500 mb-1">Tipe Alat</label><select id="tv-device" required class="input-modern"><option value="">- Pilih Alat -</option>${tvDeviceTypes.sort().map(d => `<option value="${d}">${d}</option>`).join('')}</select></div>
+                            <div class="pt-4"><button type="submit" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-lg hover:bg-indigo-700 transition-all shadow-md">Simpan Data</button></div>
+                        </form>
+                    </div>
+                </div>`;
+
+            showModal(container, 'custom', null, 'wide-modal modal-custom-wrapper');
+            const listView = container.querySelector('#tv-list-view'); const addView = container.querySelector('#tv-add-view'); const btnAdd = container.querySelector('#btn-add-tv'); const btnBack = container.querySelector('#btn-back-tv-list');
+            if(btnAdd) btnAdd.onclick = () => { listView.classList.add('-translate-x-full'); addView.classList.remove('translate-x-full'); };
+            if(btnBack) btnBack.onclick = () => { listView.classList.remove('-translate-x-full'); addView.classList.add('translate-x-full'); };
+
+            const renderTvRows = (filterText = '') => {
+                const tbody = container.querySelector('#tv-customer-list-body'); const mobileContainer = container.querySelector('#tv-customer-cards-mobile');
+                const filtered = tvCustomers.filter(c => c.name.toLowerCase().includes(filterText) || c.area.toLowerCase().includes(filterText) || c.deviceType.toLowerCase().includes(filterText));
+                if (filtered.length === 0) { const emptyMsg = `<div class="text-center py-8 text-slate-400 text-sm col-span-5 w-full">Data tidak ditemukan.</div>`; tbody.innerHTML = `<tr><td colspan="6">${emptyMsg}</td></tr>`; mobileContainer.innerHTML = emptyMsg; return; }
+                tbody.innerHTML = filtered.map(c => { const dur = calculateDurationDetailed(c.createdAt); return `<tr class="hover:bg-slate-50 transition-colors"><td class="px-4 py-3 font-medium text-slate-900">${c.name}</td><td class="px-4 py-3 text-slate-500">${c.area}</td><td class="px-4 py-3"><span class="bg-indigo-50 text-indigo-700 text-[10px] font-bold px-2 py-1 rounded-md border border-indigo-100">${c.deviceType}</span></td><td class="px-4 py-3">${dur.text}</td><td class="px-4 py-3 text-xs text-slate-500 font-mono">${dur.date}</td>${!isReadOnly ? `<td class="px-4 py-3 text-right"><button data-id="${c.id}" class="delete-tv-btn text-red-400 hover:text-red-600 hover:bg-red-50 p-1.5 rounded-lg transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button></td>` : ''}</tr>`; }).join('');
+                mobileContainer.innerHTML = filtered.map(c => { const dur = calculateDurationDetailed(c.createdAt); return `<div class="bg-white border border-indigo-100 rounded-xl p-4 shadow-sm relative"><div class="flex justify-between items-start mb-2"><div><h4 class="font-bold text-slate-800">${c.name}</h4><p class="text-xs text-slate-500">${c.area}</p></div><span class="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-1 rounded">${c.deviceType}</span></div><div class="flex justify-between items-center text-xs border-t border-slate-50 pt-2 mt-2"><div class="flex flex-col"><span class="text-slate-400">Pemasangan</span><span class="font-mono text-slate-600">${dur.date}</span></div><div class="flex flex-col items-end"><span class="text-slate-400">Durasi</span>${dur.text}</div></div>${!isReadOnly ? `<button data-id="${c.id}" class="delete-tv-btn absolute top-2 right-2 text-red-300 hover:text-red-500 p-1 bg-white/80 rounded-full"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>` : ''}</div>`; }).join('');
+                if (!isReadOnly) container.querySelectorAll('.delete-tv-btn').forEach(btn => { btn.addEventListener('click', (e) => { const id = e.currentTarget.dataset.id; const name = tvCustomers.find(t => t.id === id)?.name; if(confirm(`Hapus data TV: ${name}?`)) deleteDoc(doc(db, `artifacts/${APP_ID}/tvCustomers`, id)); }); });
+            };
+            renderTvRows(); const searchInput = container.querySelector('#tv-search-input'); searchInput.addEventListener('input', (e) => renderTvRows(e.target.value.toLowerCase())); container.querySelector('#close-tv-modal').onclick = closeModal;
+            if (container.querySelector('#add-tv-customer-form')) container.querySelector('#add-tv-customer-form').onsubmit = async (e) => { e.preventDefault(); const name = el('tv-name').value.trim(); const area = el('tv-area').value; const device = el('tv-device').value; if (!name || !area || !device) return; try { await addDoc(collection(db, `artifacts/${APP_ID}/tvCustomers`), { name, area, deviceType: device, createdAt: serverTimestamp() }); el('tv-name').value = ''; if(btnBack) btnBack.click(); renderTvRows(searchInput.value.toLowerCase()); } catch (err) { alert(err.message); } };
+        }
+
+        // --- Standard App Actions (Follow up logic removed) ---
+        function showActionModal(log) {
+            closeModal();
+            setTimeout(() => {
+                const div = document.createElement('div'); const existing = log.technician ? log.technician.split(',').map(t => t.trim()) : []; const { descriptiveNote } = parseStructuredNotes(log.notes);
+                div.innerHTML = `<div class="mb-4 bg-slate-50 p-3 rounded-lg border border-slate-100 text-sm"><p><span class="font-semibold">Pelanggan:</span> ${log.customer}</p><p><span class="font-semibold">Ket. Awal:</span> ${descriptiveNote}</p></div><div class="space-y-4"><div><label class="block text-xs font-semibold text-slate-500 mb-1">Update Keterangan</label><input type="text" id="action-notes" class="input-modern" placeholder="Tindakan yang dilakukan..."></div><div><label class="block text-xs font-semibold text-slate-500 mb-1">Pilih Teknisi</label><div class="grid grid-cols-2 gap-2 max-h-32 overflow-y-auto">${technicians.map(t => `<label class="flex items-center space-x-2 bg-white border p-2 rounded-md cursor-pointer hover:bg-slate-50"><input type="checkbox" name="at" value="${t}" ${existing.includes(t)?'checked':''} class="rounded text-brand-600 focus:ring-brand-500"><span class="text-sm">${t}</span></label>`).join('')}</div></div></div>`;
+                showModal(div, 'form', async (ok) => { if (ok) { const note = div.querySelector('#action-notes').value.trim(); const techs = Array.from(div.querySelectorAll('input[name="at"]:checked')).map(c=>c.value); if (!note || techs.length === 0) return alert("Isi keterangan & teknisi!"); try { await updateDoc(doc(db, `artifacts/${APP_ID}/dailyWorkLog`, log.id), { notes: `${descriptiveNote} - ${note}`, technician: techs.join(', ') }); closeModal(); } catch(e) { alert(e.message); } } });
+            }, 300);
+        }
+        function showCustomerHistoryModal(customerName) {
+            const history = logs.filter(l => l.customer === customerName).sort((a,b) => new Date(b.date) - new Date(a.date));
+            const content = document.createElement('div'); content.className = 'text-left';
+            
+            if (history.length === 0) { 
+                content.innerHTML = '<p class="text-center text-slate-500 py-4">Tidak ada riwayat untuk pelanggan ini.</p>'; 
+            } 
+            else {
+                const timeline = history.map((h, index) => { 
+                    const isLast = index === history.length - 1; 
+                    
+                    // --- PERBAIKAN DI SINI (LOGIKA BARU) ---
+                    // 1. Ambil notes asli
+                    let rawNote = h.notes || '-';
+                    // 2. Buang bagian metadata (setelah tanda |) jika ada
+                    if (rawNote.includes('|')) {
+                        rawNote = rawNote.split('|')[0].trim();
+                    }
+                    // 3. (Opsional) Jika ingin menampilkan dash (-) sebagai pemisah baris atau membiarkannya apa adanya
+                    // Di sini kita biarkan apa adanya agar terbaca: "OFF - Ganti adaptor"
+                    const displayNote = rawNote;
+                    // ----------------------------------------
+
+                    return `
+                    <div class="relative pl-8 pb-6 ${isLast ? '' : 'border-l-2 border-slate-200'}">
+                        <div class="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-white border-4 border-brand-200"></div>
+                        <div class="text-xs text-slate-400 mb-1 font-mono">${new Date(h.date).toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'})}</div>
+                        <div class="font-bold text-slate-800 text-sm mb-1">${h.jobType}</div>
+                        
+                        <div class="text-xs text-slate-600 bg-slate-50 p-2 rounded border border-slate-100">
+                            ${displayNote}
+                        </div>
+                        
+                        <div class="mt-1 flex gap-2">
+                            <span class="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-500">Teknisi: ${h.technician || '-'}</span>
+                        </div>
+                    </div>`; 
+                }).join('');
+                
+                content.innerHTML = `<div class="p-6"><h3 class="font-bold text-lg text-slate-800 mb-1">${customerName}</h3><p class="text-xs text-slate-500 mb-6">Riwayat Penanganan</p><div class="max-h-[60vh] overflow-y-auto pr-2">${timeline}</div></div>`;
+            }
+            showModal(content, 'custom', null, 'modal-custom-wrapper');
+        }
+
+        const getCategoryByJobType = (jobType) => {
+            if (jobTypeMap[jobType]) return jobTypeMap[jobType];
+            const staticCat = Object.keys(categoryMapping).find(key => categoryMapping[key].includes(jobType));
+            return staticCat || 'Lainnya';
+        };
+
+        function renderTaskList() {
+            const container = el('technician-view-container');
+            const activeLogs = logs.filter(l => !(l.notes||'').includes("-")); 
+            
+            // Build the HTML starting with the dashboard widget if active
+            let htmlContent = renderDashboardWidget();
+
+            if (activeLogs.length === 0) { 
+                htmlContent += `<div class="text-center py-12 bg-white rounded-2xl border border-slate-100 shadow-sm"><div class="inline-block p-4 rounded-full bg-slate-50 text-slate-400 mb-3"><svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg></div><p class="text-slate-500 font-medium">Semua pekerjaan beres! Istirahat dulu.</p></div>`; 
+                container.innerHTML = htmlContent;
+                return; 
+            }
+
+            const grouped = activeLogs.reduce((acc, log) => { const cat = getCategoryByJobType(log.jobType); if (!acc[cat]) acc[cat] = []; acc[cat].push(log); return acc; }, {});
+            const order = [...new Set([...jobCategories, ...Object.keys(grouped)])]; 
+
+            htmlContent += order.map(cat => {
+                if (!grouped[cat] || grouped[cat].length === 0) return '';
+                const catColorData = categoryColors[cat] || categoryColors["DEFAULT"];
+                const borderClass = catColorData.split(' ').find(c => c.startsWith('border-')) || 'border-slate-200';
+                return `<div class="space-y-3"><div class="flex items-center gap-2 px-1 mb-2"><span class="text-xs font-bold px-3 py-1 rounded-full ${catColorData.replace(/border-\S+/g, '')}">${cat}</span><div class="h-px flex-grow bg-slate-100"></div></div><div class="grid grid-cols-1 gap-4">${grouped[cat].sort((a,b) => a.customer.localeCompare(b.customer)).map(log => {
+                    const { descriptiveNote, gmapsLink, whatsappLink } = parseStructuredNotes(log.notes);
+                    return `<div class="glass-card bg-white p-5 hover:shadow-lg transition-all-300 clickable relative group border-l-4 ${borderClass} clickable-card" data-id="${log.id}"><div class="flex justify-between items-start mb-2"><div><h4 class="font-bold text-slate-800 text-lg leading-tight">${log.customer}</h4><div class="flex items-center gap-2 mt-1"><span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded uppercase tracking-wide">${log.area}</span><span class="text-[10px] text-slate-400">â€¢ ${new Date(log.date).toLocaleDateString('id-ID',{day:'numeric',month:'short'})}</span></div></div></div><p class="text-sm text-slate-600 mb-4 line-clamp-3 leading-relaxed">${descriptiveNote || '<span class="italic text-slate-400">Tidak ada keterangan</span>'}</p><div class="flex gap-3 pt-3 border-t border-slate-50">${gmapsLink ? `<a href="${gmapsLink}" target="_blank" class="flex-1 flex items-center justify-center gap-1 py-2 text-xs font-bold bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg> Maps</a>` : ''}${whatsappLink ? `<a href="${whatsappLink}" target="_blank" class="flex-1 flex items-center justify-center gap-1 py-2 text-xs font-bold bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg> WA</a>` : ''}</div></div>`;
+                }).join('')}</div></div>`;
+            }).join('');
+
+            container.innerHTML = htmlContent;
+            
+            container.querySelectorAll('.clickable-card').forEach(card => card.onclick = (e) => { if(!e.target.closest('a') && !e.target.closest('button')){ const log = logs.find(l => l.id === card.dataset.id); if(log) showActionModal(log); }});
+        }
+
+        function renderTable() {
+            const term = el('search-input').value.toLowerCase().trim(); let data = [...logs];
+            if (term) { el('table-view-title').innerHTML = `Hasil: <span class="text-brand-600">"${term}"</span>`; data = data.filter(l => Object.values(l).join(' ').toLowerCase().includes(term)); } 
+            else { el('table-view-title').textContent = 'Riwayat Pekerjaan'; const fArea = el('filter-area').value; if(fArea) data = data.filter(l=>l.area===fArea); const fJob = el('filter-job-type').value; if(fJob) data = data.filter(l=>l.jobType===fJob); }
+            data.sort((a, b) => { const dA = new Date(a.date); const dB = new Date(b.date); return el('sort-date-order').value === 'terbaru' ? dB - dA : dA - dB; });
+            const display = (showAll || term) ? data : data.slice(0, 10);
+            const tbody = el('log-table-body');
+            
+            if (display.length === 0) { tbody.innerHTML = `<tr><td colspan="8" class="text-center py-12 text-slate-400">Tidak ada data ditemukan.</td></tr>`; } 
+            else {
+                tbody.innerHTML = display.map(log => {
+                    const actions = isPowerUser ? `<div class="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity"><button class="text-brand-600 hover:text-brand-800 text-xs font-bold action-btn">Edit</button><button class="text-red-400 hover:text-red-600 text-xs font-bold delete-btn">Hapus</button></div>` : `<button class="text-brand-600 hover:text-brand-800 text-xs font-bold action-btn opacity-0 group-hover:opacity-100">Detail</button>`;
+                    return `<tr class="hover:bg-slate-50 transition-colors cursor-pointer group" data-id="${log.id}" data-customer="${log.customer}"><td class="px-6 py-4 font-medium text-slate-900 whitespace-nowrap">${new Date(log.date).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'2-digit'})}</td><td class="px-6 py-4 technician-hidden"><span class="text-xs font-mono bg-slate-100 px-2 py-1 rounded text-slate-500">${log.session==='Sesi Pagi'?'PAGI':'SIANG'}</span></td><td class="px-6 py-4 font-semibold text-slate-700 hover:text-brand-600 cursor-pointer customer-click" title="Lihat Riwayat">${log.customer}</td><td class="px-6 py-4"><span class="badge ${log.jobType.includes('Maintenance')?'badge-orange':log.jobType.includes('Pasang')?'badge-blue':'badge-green'}">${log.jobType}</span></td><td class="px-6 py-4 text-slate-500">${log.area}</td><td class="px-6 py-4 technician-hidden text-slate-500 max-w-xs truncate">${log.notes||'-'}</td><td class="px-6 py-4 technician-hidden"><div class="flex gap-1">${(log.technician||'').split(',').map(t=>`<span class="w-6 h-6 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center text-[10px] font-bold border border-brand-200" title="${t}">${t.trim().charAt(0)}</span>`).join('')}</div></td><td class="px-6 py-4 technician-hidden text-right">${actions}</td></tr>`;
+                }).join('');
+            }
+            el('show-all-container').classList.toggle('hidden', data.length <= 10 || term);
+            
+            const mobileContainer = el('admin-card-view');
+            const mobileDisplay = (showAll || term) ? data : data.slice(0, 20);
+            if (mobileDisplay.length === 0) { mobileContainer.innerHTML = `<div class="text-center py-12 bg-white rounded-2xl border border-slate-100"><p class="text-slate-400 text-sm">Tidak ada data.</p></div>`; }
+            else {
+                mobileContainer.innerHTML = mobileDisplay.map(log => {
+                    const cat = getCategoryByJobType(log.jobType); const catColorData = categoryColors[cat] || "text-slate-600 bg-slate-50 border-slate-200"; const borderClass = catColorData.split(' ').find(c => c.startsWith('border-')) || 'border-slate-200'; const { descriptiveNote } = parseStructuredNotes(log.notes);
+                    return `<div class="glass-card bg-white p-5 border-l-4 ${borderClass} relative group clickable-card" data-id="${log.id}"><div class="flex justify-between items-start mb-2"><div><h4 class="font-bold text-slate-800 text-lg leading-tight">${log.customer}</h4><div class="flex flex-wrap gap-2 mt-1.5"><span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded uppercase tracking-wide">${log.area}</span><span class="text-[10px] font-bold text-white bg-slate-400 px-2 py-0.5 rounded uppercase">${log.jobType}</span><span class="text-[10px] text-slate-400 flex items-center gap-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>${new Date(log.date).toLocaleDateString('id-ID',{day:'numeric',month:'short'})}</span></div></div></div><p class="text-sm text-slate-600 mb-4 line-clamp-2">${descriptiveNote || '<span class="italic text-slate-400">Tidak ada keterangan</span>'}</p><div class="flex gap-2 pt-3 border-t border-slate-50"><button class="action-btn flex-1 py-2 text-xs font-bold bg-brand-50 text-brand-600 rounded-lg hover:bg-brand-100 transition-colors">Edit</button><button class="delete-btn flex-1 py-2 text-xs font-bold bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors">Hapus</button></div></div>`;
+                }).join('');
+                mobileContainer.querySelectorAll('.action-btn').forEach(b => b.onclick = (e) => { e.stopPropagation(); showActionModal(logs.find(l => l.id === e.target.closest('.glass-card').dataset.id)); });
+                mobileContainer.querySelectorAll('.delete-btn').forEach(b => b.onclick = (e) => { e.stopPropagation(); showModal('Hapus?', 'confirm', (y)=>{ if(y) deleteLog(e.target.closest('.glass-card').dataset.id); }); });
+                mobileContainer.querySelectorAll('.clickable-card').forEach(c => c.onclick = (e) => { if(!e.target.closest('button')) showCustomerHistoryModal(logs.find(l=>l.id===c.dataset.id)?.customer); });
+            }
+        }
+
+        function renderAppView() {
+            const isSearching = el('search-input').value.trim().length > 0;
+            document.body.classList.toggle('technician-view', !isUserLoggedIn);
+            if (isUserLoggedIn) { el('technician-view-container').classList.add('hidden'); el('table-view-container').classList.remove('hidden'); el('filter-controls').classList.remove('hidden'); renderTable(); } else { if (isSearching) { el('technician-view-container').classList.add('hidden'); el('table-view-container').classList.remove('hidden'); el('filter-controls').classList.add('hidden'); renderTable(); } else { el('technician-view-container').classList.remove('hidden'); el('table-view-container').classList.add('hidden'); el('filter-controls').classList.add('hidden'); renderTaskList(); } }
+        }
+
+        function parseStructuredNotes(notesStr = '') {
+            let descriptiveNote = notesStr; let gmapsLink = null; let whatsappLink = null;
+            if (!notesStr) return { descriptiveNote: '', gmapsLink, whatsappLink };
+            const parts = notesStr.split('|').map(p => p.trim());
+            if (parts.length > 1) { descriptiveNote = parts[0].trim(); parts.slice(1).forEach(p => { if (p.toLowerCase().startsWith('alamat:')) gmapsLink = p.substring(7).trim(); else if (p.toLowerCase().startsWith('kontak:')) whatsappLink = p.substring(7).trim(); }); }
+            const idx = descriptiveNote.indexOf('-'); if (idx !== -1 && idx !== descriptiveNote.lastIndexOf('-')) descriptiveNote = descriptiveNote.substring(0, idx).trim(); else if (idx === descriptiveNote.lastIndexOf('-') && idx !== -1) descriptiveNote = descriptiveNote.substring(0, idx).trim(); if(descriptiveNote.includes('-')) descriptiveNote = descriptiveNote.split('-')[0].trim();
+            return { descriptiveNote, gmapsLink, whatsappLink };
+        }
+
+        function populateDropdowns() {
+            categoryMapping = {}; jobCategories.forEach(cat => categoryMapping[cat] = []); categoryMapping['Lainnya'] = []; jobTypes.forEach(job => { const cat = jobTypeMap[job] || 'Lainnya'; if(!categoryMapping[cat]) categoryMapping[cat] = []; categoryMapping[cat].push(job); });
+            const fill = (id, arr, ph) => { const s = el(id); s.innerHTML = ph ? `<option value="">${ph}</option>` : ''; arr.sort().forEach(x => s.innerHTML += `<option value="${x}">${x}</option>`); };
+            fill('filter-area', areaOptions, 'Semua Area'); fill('log-area', areaOptions, '-- Pilih Area --'); fill('log-technician', technicians, '-- Pilih Teknisi --'); el('log-technician').innerHTML += '<option value="lainnya" class="font-bold text-brand-600">Lainnya...</option>';
+            const jS = el('log-job-type'); const fJS = el('filter-job-type'); jS.innerHTML = '<option value="">-- Pilih Pekerjaan --</option>'; fJS.innerHTML = '<option value="">Semua</option>';
+            [...jobCategories, 'Lainnya'].forEach(cat => { if(categoryMapping[cat] && categoryMapping[cat].length > 0) { const grp = document.createElement('optgroup'); grp.label = cat; categoryMapping[cat].forEach(j => { const o = document.createElement('option'); o.value = j; o.textContent = j; grp.appendChild(o); }); jS.appendChild(grp.cloneNode(true)); fJS.appendChild(grp); } });
+            const catSelect = el('new-job-category-select'); if(catSelect) { catSelect.innerHTML = '<option value="">Pilih Kategori...</option>'; jobCategories.forEach(cat => catSelect.innerHTML += `<option value="${cat}">${cat}</option>`); }
+        }
+
+        function renderManageList(container, arr, type) { container.innerHTML = arr.length === 0 ? '<p class="text-xs text-slate-400 italic">Belum ada data.</p>' : arr.sort().map(i => `<div class="flex justify-between items-center bg-white p-2 rounded border border-slate-100 text-sm group hover:border-slate-300 transition-colors"><span class="text-slate-700">${i}</span><button data-type="${type}" data-value="${i}" class="manage-delete-btn text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button></div>`).join(''); }
+
+        el('log-form').onsubmit = async (e) => { e.preventDefault(); const job = el('log-job-type').value; let note = el('log-notes').value.trim(); const isInst = Object.keys(categoryMapping).find(k=>categoryMapping[k].includes(job)) === 'INSTALASI' || categoryMapping['INSTALASI']?.includes(job); if (isInst) { const gm = el('log-gmaps').value.trim(); const wa = el('log-whatsapp').value.trim(); if (!gm || !wa) return showModal('Link Maps & WA wajib untuk Instalasi!', 'alert'); note = `${note} | Alamat: ${gm} | Kontak: https://wa.me/${wa.replace(/[^0-9]/g, '')}`; } try { await addDoc(collection(db, `artifacts/${APP_ID}/dailyWorkLog`), { date: el('log-date').value, session: el('log-session').value, customer: el('log-customer').value.trim(), jobType: job, area: el('log-area').value, technician: el('log-technician').value === 'lainnya' ? el('new-technician-input').value.trim() : el('log-technician').value, notes: note, followUpDate: null, timestamp: serverTimestamp(), createdBy: userId }); el('log-form').reset(); el('log-date').value = new Date().toISOString().split('T')[0]; el('add-task-modal').classList.remove('show'); showModal("Data berhasil disimpan!", 'alert'); } catch (e) { showModal(e.message, 'alert'); } };
+        el('btn-add-task').onclick = () => el('add-task-modal').classList.add('show'); el('close-add-task-modal').onclick = () => el('add-task-modal').classList.remove('show'); el('log-job-type').onchange = () => { const job = el('log-job-type').value; const isInst = categoryMapping['INSTALASI']?.includes(job); const f = el('installation-fields'); if (isInst) { f.classList.remove('hidden'); el('log-gmaps').required=true; el('log-whatsapp').required=true; } else { f.classList.add('hidden'); el('log-gmaps').required=false; el('log-whatsapp').required=false; } };
+        el('log-table-body').addEventListener('click', (e) => { const tr = e.target.closest('tr'); if (!tr) return; const log = logs.find(l => l.id === tr.dataset.id); if (!log) return; if (e.target.closest('.delete-btn')) { showModal('Hapus data ini?', 'confirm', (y) => { if(y) deleteLog(log.id); }); return; } if (e.target.closest('.action-btn')) { if (isUserLoggedIn) showActionModal(log); else showCustomerHistoryModal(log.customer); return; } showCustomerHistoryModal(log.customer); });
+        el('technician-view-container').addEventListener('click', (e) => { const item = e.target.closest('.glass-card'); if (item && !e.target.closest('a') && !e.target.closest('button')) { const log = logs.find(l => l.id === item.dataset.id); if (log) showCustomerHistoryModal(log.customer); } });
+        
+        el('search-input').oninput = debounce(renderAppView, 300); ['sort-date-order','filter-area','filter-job-type'].forEach(i => el(i).onchange = renderTable);
+        el('reset-view-filters').onclick = () => { el('search-input').value=''; el('filter-area').value=''; el('filter-job-type').value=''; renderAppView(); }; el('show-all-btn').onclick = () => { showAll = !showAll; renderTable(); };
+
+        const refreshManageList = () => { 
+            renderManageList(el('area-list'), areaOptions, 'area'); renderManageList(el('job-type-list'), jobTypes, 'jobType'); renderManageList(el('technician-list'), technicians, 'technician'); renderManageList(el('tv-device-list'), tvDeviceTypes, 'tvDeviceType'); renderManageList(el('category-list'), jobCategories, 'category'); 
+            el('auto-report-check').checked = isAutoReportActive;
+        };
+        el('manage-data-btn').onclick = () => { refreshManageList(); el('manage-data-modal').classList.add('show'); }; el('close-manage-modal-btn').onclick = () => el('manage-data-modal').classList.remove('show');
+        el('manage-data-tabs').addEventListener('click', (e) => { if(!e.target.classList.contains('tab-btn')) return; document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden')); document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active-tab', 'text-brand-600', 'border-brand-600'); b.classList.add('border-transparent'); b.classList.remove('text-purple-600', 'border-purple-600'); }); el(`tab-content-${e.target.dataset.tab}`).classList.remove('hidden'); e.target.classList.add('active-tab', 'text-brand-600', 'border-brand-600'); e.target.classList.remove('border-transparent'); });
+
+        const handleAdd = async (type, valEl) => {
+            const val = valEl.value.trim(); if(!val) return; const ref = doc(db,"artifacts",APP_ID,"options","public-options");
+            try { 
+                if (type === 'tvDeviceType') await setDoc(ref, { tvDeviceTypes: [...new Set([...tvDeviceTypes, val])] }, {merge:true});
+                else if (type === 'category') await setDoc(ref, { jobCategories: [...new Set([...jobCategories, val.toUpperCase()])] }, {merge:true});
+                else if (type === 'jobType') { const cat = el('new-job-category-select').value; if(!cat) return alert("Pilih kategori untuk pekerjaan ini!"); const newMap = {...jobTypeMap, [val]: cat}; await setDoc(ref, { jobTypes: [...new Set([...jobTypes, val])], jobTypeMap: newMap }, {merge:true}); }
+                else { const field = type === 'area' ? { area: { areas: [...areaOptions, val] } } : { technician: { technicians: [...technicians, val] } }; await setDoc(ref, field, {merge:true}); } valEl.value = '';
+            } catch(e) { alert(e.message); }
+        };
+        el('add-area-form').onsubmit = (e) => { e.preventDefault(); handleAdd('area', el('new-area-input')); }; el('add-job-type-form').onsubmit = (e) => { e.preventDefault(); handleAdd('jobType', el('new-job-type-input')); }; el('add-technician-form').onsubmit = (e) => { e.preventDefault(); handleAdd('technician', el('new-technician-input-manage')); }; el('add-tv-device-form').onsubmit = (e) => { e.preventDefault(); handleAdd('tvDeviceType', el('new-tv-device-input')); }; el('add-category-form').onsubmit = (e) => { e.preventDefault(); handleAdd('category', el('new-category-input')); };
+
+        el('auto-report-check').addEventListener('change', async (e) => { try { await setDoc(doc(db,"artifacts",APP_ID,"options","public-options"), { isAutoReportActive: e.target.checked }, {merge:true}); } catch(err){ alert(err.message); } });
+        
+        // Listener for the new Preview Button
+        el('btn-preview-report').onclick = () => {
+            el('manage-data-modal').classList.remove('show');
+            openReportModal();
+        };
+
+        // --- FIX: CONFIG SETTINGS LISTENER ---
+        // Listener for Settings button to open config panel
+        el('btn-config-report-settings').addEventListener('click', () => { 
+            // 1. Close manage modal
+            el('manage-data-modal').classList.remove('show'); 
+            // 2. Open report modal
+            openReportModal(); 
+            // 3. Wait for DOM, then trigger config panel
+            setTimeout(() => { 
+                const btn = document.getElementById('btn-config-report');
+                if (btn) btn.click(); // Only click if exists
+            }, 300); 
+        });
+
+        el('manage-data-modal').addEventListener('click', async (e) => { const btn = e.target.closest('.manage-delete-btn'); if(!btn) return; const { type, value } = btn.dataset; if(confirm(`Hapus "${value}"?`)) { const ref = doc(db,"artifacts",APP_ID,"options","public-options"); try { if (type === 'tvDeviceType') await updateDoc(ref, { tvDeviceTypes: tvDeviceTypes.filter(i=>i!==value) }); else if (type === 'category') await updateDoc(ref, { jobCategories: jobCategories.filter(i=>i!==value) }); else if (type === 'jobType') { const newMap = {...jobTypeMap}; delete newMap[value]; await updateDoc(ref, { jobTypes: jobTypes.filter(i=>i!==value), jobTypeMap: newMap }); } else { const field = type === 'area' ? { area: { areas: areaOptions.filter(i=>i!==value) } } : { technician: { technicians: technicians.filter(i=>i!==value) } }; await updateDoc(ref, field); } } catch(e){ alert(e.message); } } });
+
+        el('btn-message-board').onclick = openMessageBoard;
+        el('tv-customers-btn').onclick = openTvCustomersModal; el('tv-customers-btn-mobile').onclick = openTvCustomersModal;
+        el('login-btn-header').onclick = () => el('login-container').classList.remove('hidden'); el('login-container').onclick = (e) => { if(e.target === el('login-container')) el('login-container').classList.add('hidden'); }; el('logout-btn').onclick = () => signOut(auth); el('email-login-form').onsubmit = (e) => { e.preventDefault(); signInWithEmailAndPassword(auth, el('login-email').value, el('login-password').value).catch(() => { el('login-error-message').textContent="Login Gagal. Cek email/password."; el('login-error-message').classList.remove('hidden'); }); };
+        el('backup-btn').onclick = async () => { const l = await getDocs(collection(db, `artifacts/${APP_ID}/dailyWorkLog`)); const t = await getDocs(collection(db, `artifacts/${APP_ID}/tvCustomers`)); const d = { logs: l.docs.map(d=>({id:d.id,...d.data()})), tv: t.docs.map(d=>({id:d.id,...d.data()})), jobTypes, technicians, areaOptions, tvDeviceTypes, jobCategories, jobTypeMap, reportIncludedJobs }; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d)],{type:"application/json"})); a.download = `backup_${new Date().toISOString().slice(0,10)}.json`; a.click(); };
+        el('restore-btn').onclick = () => el('restore-input').click();
+        el('restore-input').onchange = (e) => { const f = e.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = (ev) => { try { const d = JSON.parse(ev.target.result); if (!d.logs) return showModal("File backup tidak valid/rusak.", 'alert'); showModal("Yakin restore data? Data lama ditimpa.", 'confirm', async (ok) => { if (ok) { const b = writeBatch(db); (await getDocs(collection(db, `artifacts/${APP_ID}/dailyWorkLog`))).docs.forEach(doc => b.delete(doc.ref)); if(d.logs) d.logs.forEach(l => { const {id,...ld}=l; delete ld.timestamp; delete ld.createdBy; b.set(id?doc(db,`artifacts/${APP_ID}/dailyWorkLog`,id):doc(collection(db,`artifacts/${APP_ID}/dailyWorkLog`)), ld); }); (await getDocs(collection(db, `artifacts/${APP_ID}/tvCustomers`))).docs.forEach(doc => b.delete(doc.ref)); if(d.tv||d.tvCustomers) (d.tv||d.tvCustomers).forEach(t => { const {id,...td}=t; b.set(id?doc(db,`artifacts/${APP_ID}/tvCustomers`,id):doc(collection(db,`artifacts/${APP_ID}/tvCustomers`)), td); }); b.set(doc(db,"artifacts",APP_ID,"options","public-options"), { jobTypes: d.jobTypes||[], technicians: d.technicians||[], areas: d.areas||d.areaOptions||[], tvDeviceTypes: d.tvDeviceTypes||[], jobCategories: d.jobCategories||["MAINTENANCE","INSTALASI"], jobTypeMap: d.jobTypeMap||{}, reportIncludedJobs: d.reportIncludedJobs||[] }); await b.commit(); showModal("Restore sukses.", 'alert', ()=>location.reload()); } }); } catch(err) { showModal("Gagal baca file.", 'alert'); } }; r.readAsText(f); el('restore-input').value = ''; };
+
+        function updateUI(user) {
+            isPowerUser = user && user.email && user.email.endsWith('@adm.com'); isUserLoggedIn = user && !user.isAnonymous; userId = user ? user.uid : null;
+            el('user-info').textContent = isUserLoggedIn ? `Halo, Admin` : ''; el('auth-buttons').classList.toggle('hidden', isUserLoggedIn); el('manage-buttons').classList.toggle('hidden', !isUserLoggedIn); el('add-task-container').classList.toggle('hidden', !isUserLoggedIn);
+            if(isUserLoggedIn) { el('login-container').classList.add('hidden'); el('log-date').value = new Date().toISOString().split('T')[0]; }
+            ['manage-data-btn', 'backup-btn', 'restore-btn'].forEach(id => el(id).classList.toggle('hidden', !isPowerUser));
+            checkAutoPopups(); renderAppView();
+        }
+
+        onSnapshot(doc(db, "artifacts", APP_ID, "options", "public-options"), (s) => {
+            const d = s.data() || {};
+            technicians = d.technicians || ["Yoga", "Rizal", "Ari", "Faizal"];
+            areaOptions = d.areas || ["Pasar", "Graha"];
+            jobTypes = d.jobTypes || ["Maintenance", "Pasang Baru"];
+            tvDeviceTypes = d.tvDeviceTypes || [];
+            jobCategories = d.jobCategories || ["MAINTENANCE", "INSTALASI", "SCHEDULE", "LIST REDAMAN UNSPEC"];
+            jobTypeMap = d.jobTypeMap || {};
+            reportIncludedJobs = d.reportIncludedJobs || [];
+            isAutoReportActive = d.isAutoReportActive || false;
+            populateDropdowns(); 
+            if(el('manage-data-modal').classList.contains('show')) refreshManageList();
+        });
+
+        function fetchAll() {
+            onSnapshot(collection(db, `artifacts/${APP_ID}/dailyWorkLog`), s => { logs = s.docs.map(d => ({id:d.id, ...d.data()})); renderAppView(); });
+            onSnapshot(collection(db, `artifacts/${APP_ID}/tvCustomers`), s => { tvCustomers = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>b.createdAt-a.createdAt); });
+            onSnapshot(collection(db, `artifacts/${APP_ID}/broadcastHistory`), s => { 
+                broadcastHistory = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>b.timestamp-a.timestamp); 
+                checkAutoPopups(); 
+            });
+        }
+
+        onAuthStateChanged(auth, (user) => { if (user) { updateUI(user); if(!dataInitialized) { fetchAll(); dataInitialized=true; } } else signInAnonymously(auth).catch(console.error); });
+        
+        setInterval(checkAutoPopups, 60000); 
+    </script>
+</body>
+</html>

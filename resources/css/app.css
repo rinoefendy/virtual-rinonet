@@ -1,0 +1,409 @@
+@import "tailwindcss";
+
+@view-transition {
+  navigation: auto;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --vr-navy-deep: #021024;
+    --vr-navy: #052659;
+    --vr-canvas: #EBF4FC;
+  }
+
+  body {
+    background-color: var(--vr-canvas);
+    color: #0F172A;
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .dark body {
+    background-color: #020817;
+    color: #F1F5F9;
+  }
+
+  :focus-visible {
+    outline: 2px solid #2563EB;
+    outline-offset: 2px;
+  }
+}
+
+.vr-glass {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(84, 131, 179, 0.22);
+  box-shadow: 0 10px 28px -12px rgba(5, 38, 89, 0.14);
+}
+
+.dark .vr-glass {
+  background: rgba(15, 23, 42, 0.9);
+  border-color: rgba(125, 160, 202, 0.22);
+}
+
+.vr-sidebar {
+  background: linear-gradient(180deg, #021024 0%, #052659 100%);
+}
+
+.vr-nav-active {
+  background: var(--vr-canvas);
+  color: #052659;
+  font-weight: 700;
+  border-radius: 9999px 0 0 9999px;
+}
+
+.dark .vr-nav-active {
+  background: #020817;
+  color: #C1E8FF;
+}
+
+.vr-hero {
+  background: linear-gradient(135deg, #021024 0%, #052659 65%, #0D3B82 100%);
+  color: #FFFFFF;
+  border-radius: 1.5rem;
+  box-shadow: 0 14px 30px -12px rgba(2, 16, 36, 0.45);
+}
+
+.vr-hdr-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  display: inline-grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.94);
+  color: #052659;
+  border: 1px solid rgba(84, 131, 179, 0.25);
+  box-shadow: 0 3px 10px rgba(5, 38, 89, 0.12);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.dark .vr-hdr-btn {
+  background: rgba(15, 23, 42, 0.95);
+  color: #E2E8F0;
+  border-color: rgba(125, 160, 202, 0.25);
+}
+
+/* Native dialog: Bottom Sheet on phone (<640px), centered modal on desktop */
+dialog.vr-dialog {
+  margin: auto 0 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  width: 100%;
+  max-width: 100%;
+  max-height: 92dvh;
+  overflow: visible;
+}
+
+dialog.vr-dialog > .vr-glass {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 640px) {
+  dialog.vr-dialog {
+    margin: auto;
+    max-width: min(560px, calc(100vw - 1.5rem));
+  }
+
+  dialog.vr-dialog > .vr-glass {
+    border-radius: 1.5rem;
+  }
+}
+
+dialog.vr-dialog::backdrop {
+  background: rgba(2, 16, 36, 0.56);
+  backdrop-filter: blur(4px);
+}
+
+/* Centered floating card modal on both mobile & desktop */
+dialog.vr-dialog-center {
+  margin: auto;
+  width: min(92vw, 500px);
+  max-width: min(92vw, 500px);
+  max-height: 84dvh;
+}
+
+dialog.vr-dialog-center > .vr-glass {
+  border-radius: 1.5rem;
+  max-height: 84dvh;
+  padding-bottom: 1.25rem;
+}
+
+/* Mobile Slide-Out Drawer */
+dialog.vr-drawer {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  width: min(280px, 84vw);
+  max-width: 84vw;
+  height: 100dvh;
+  max-height: 100dvh;
+}
+
+dialog.vr-drawer::backdrop {
+  background: rgba(2, 16, 36, 0.58);
+  backdrop-filter: blur(3px);
+}
+
+/* Slanted Folder / Trapezoid Tabs (RinoNet Navy/Blue Palette, Mobile & Desktop) */
+.vr-folder-tabs-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem 1rem 0.75rem 0.75rem;
+  background: linear-gradient(180deg, #dbeafe 0%, #e2e8f0 100%);
+  border: 1px solid rgba(84, 131, 179, 0.28);
+  box-shadow: 0 6px 18px -10px rgba(5, 38, 89, 0.22);
+}
+
+.dark .vr-folder-tabs-wrap {
+  background: linear-gradient(180deg, #0b162c 0%, #0f172a 100%);
+  border-color: rgba(125, 160, 202, 0.25);
+}
+
+.vr-folder-tabs {
+  display: flex;
+  align-items: flex-end;
+  padding: 5px 5px 0 5px;
+  gap: 0;
+}
+
+.vr-folder-tab {
+  position: relative;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 18px 0 12px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  color: #ffffff;
+  background: linear-gradient(180deg, #1b5699 0%, #0a3a82 100%);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+  border-top-left-radius: 0.65rem;
+  z-index: 2;
+  transition: background-color 150ms ease, filter 150ms ease, color 150ms ease;
+}
+
+.vr-folder-tab + .vr-folder-tab {
+  margin-left: -12px;
+  padding-left: 20px;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 12px 100%);
+}
+
+.vr-folder-tab:nth-child(2):not(.is-active) {
+  background: linear-gradient(180deg, #154886 0%, #072f6b 100%);
+  z-index: 1;
+}
+
+.vr-folder-tab:nth-child(3):not(.is-active) {
+  background: linear-gradient(180deg, #0e6f8c 0%, #084d66 100%);
+  z-index: 1;
+}
+
+.vr-folder-tab:not(.is-active):hover {
+  filter: brightness(1.12);
+}
+
+.vr-folder-tab.is-active {
+  background: #ffffff;
+  color: #052659;
+  z-index: 10;
+  box-shadow: 0 -2px 8px rgba(5, 38, 89, 0.12);
+}
+
+.dark .vr-folder-tab.is-active {
+  background: #0f172a;
+  color: #e0f2fe;
+}
+
+.vr-folder-tabs-base {
+  height: 6px;
+  background: #ffffff;
+}
+
+.dark .vr-folder-tabs-base {
+  background: #0f172a;
+}
+
+@media (min-width: 640px) {
+  .vr-folder-tab {
+    flex: 0 1 auto;
+    min-width: 152px;
+    padding: 0 28px 0 20px;
+    font-size: 0.8125rem;
+    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 100%, 0 100%);
+  }
+
+  .vr-folder-tab + .vr-folder-tab {
+    margin-left: -15px;
+    padding-left: 28px;
+    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 100%, 16px 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vr-folder-tab {
+    transition: none;
+  }
+}
+
+/* Magic Curved-Notch Bottom Navigation (Mobile Teknisi, RinoNet Navy Palette) */
+.vr-magic-nav {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: max(10px, env(safe-area-inset-bottom, 10px));
+  z-index: 40;
+  height: 64px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #0a3a82 0%, #052659 100%);
+  box-shadow: 0 12px 28px -8px rgba(2, 16, 36, 0.55);
+  border: 1px solid rgba(193, 232, 255, 0.16);
+}
+
+.vr-magic-list {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vr-magic-item {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vr-magic-btn {
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #cbd5e1;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 4px 2px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.vr-magic-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  transition: transform 280ms cubic-bezier(0.34, 1.35, 0.64, 1), color 200ms ease;
+}
+
+.vr-magic-label {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  transition: color 200ms ease, transform 240ms ease;
+}
+
+.vr-magic-item.is-active .vr-magic-icon {
+  transform: translateY(-21px);
+  color: #052659;
+}
+
+.vr-magic-item.is-active .vr-magic-label {
+  color: #ffffff;
+  font-weight: 800;
+  transform: translateY(-2px);
+}
+
+/* Sliding Curved-Notch Orb */
+.vr-magic-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  transform: translateX(calc(var(--idx, 0) * 100%));
+  transition: transform 280ms cubic-bezier(0.34, 1.35, 0.64, 1);
+}
+
+.vr-magic-orb {
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 56px;
+  height: 56px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 6px solid var(--vr-canvas);
+  box-shadow: 0 4px 12px rgba(5, 38, 89, 0.22);
+}
+
+.dark .vr-magic-orb {
+  border-color: #020817;
+}
+
+.vr-magic-orb::before,
+.vr-magic-orb::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  width: 16px;
+  height: 16px;
+  background: transparent;
+}
+
+.vr-magic-orb::before {
+  left: -20px;
+  border-top-right-radius: 16px;
+  box-shadow: 5px -6px 0 0 var(--vr-canvas);
+}
+
+.vr-magic-orb::after {
+  right: -20px;
+  border-top-left-radius: 16px;
+  box-shadow: -5px -6px 0 0 var(--vr-canvas);
+}
+
+.dark .vr-magic-orb::before {
+  box-shadow: 5px -6px 0 0 #020817;
+}
+
+.dark .vr-magic-orb::after {
+  box-shadow: -5px -6px 0 0 #020817;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vr-magic-icon,
+  .vr-magic-label,
+  .vr-magic-indicator {
+    transition: none;
+  }
+}
